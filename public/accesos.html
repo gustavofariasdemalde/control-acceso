@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Historial de Accesos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <span class="logo">Access Control</span>
+    <a href="dashboard.html">Panel Principal</a>
+    <a href="registro.html">Registro de Usuarios</a>
+  </nav>
+
+  <main>
+    <h1>Historial de Accesos</h1>
+    <table id="tabla">
+      <tr><th>UID</th><th>Nombre</th><th>Fecha/Hora</th></tr>
+    </table>
+  </main>
+
+  <script>
+    async function cargar() {
+      let res = await fetch("/api/accesos");
+      let datos = await res.json();
+      let tabla = document.getElementById("tabla");
+      tabla.innerHTML = "<tr><th>UID</th><th>Nombre</th><th>Fecha/Hora</th></tr>";
+      datos.forEach(d => {
+        tabla.innerHTML += `<tr><td>${d.uid}</td><td>${d.nombre}</td><td>${d.timestamp}</td></tr>`;
+      });
+    }
+    setInterval(cargar, 2000);
+    cargar();
+  </script>
+</body>
+</html>
