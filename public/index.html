@@ -2,26 +2,132 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login - Control de Acceso</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
   <div class="login-box">
-    <h2>Sistema de <br><b>CONTROL DE ACCESO</b></h2>
-    <label>Ingresar contraseña</label>
-    <input type="password" id="clave" placeholder="Introduzca su contraseña">
-    <button onclick="acceder()">Acceder</button>
+    <div class="login-header">
+      <i class="fas fa-shield-alt"></i>
+      <h2>Sistema de <br><b>CONTROL DE ACCESO</b></h2>
+    </div>
+    
+    <form onsubmit="acceder(event)">
+      <div class="input-group">
+        <label><i class="fas fa-lock"></i> Contraseña de Acceso</label>
+        <input type="password" id="clave" placeholder="Introduzca su contraseña" required>
+      </div>
+      
+      <button type="submit">
+        <i class="fas fa-sign-in-alt"></i> Acceder al Sistema
+      </button>
+    </form>
+    
+    <div class="login-footer">
+      <p><i class="fas fa-info-circle"></i> Sistema de control de acceso RFID</p>
+    </div>
   </div>
 
   <script>
-    function acceder() {
+    function acceder(event) {
+      event.preventDefault();
       const clave = document.getElementById("clave").value;
+      
       if (clave === "portero") {
-        window.location.href = "dashboard.html";
+        // Animación de carga
+        const button = event.target.querySelector('button');
+        const originalText = button.innerHTML;
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Accediendo...';
+        button.disabled = true;
+        
+        setTimeout(() => {
+          window.location.href = "dashboard.html";
+        }, 1000);
       } else {
-        alert("Contraseña incorrecta");
+        mostrarError("Contraseña incorrecta");
+        document.getElementById("clave").value = "";
+        document.getElementById("clave").focus();
       }
     }
+    
+    function mostrarError(mensaje) {
+      const errorDiv = document.createElement("div");
+      errorDiv.className = "error-message";
+      errorDiv.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${mensaje}`;
+      errorDiv.style.cssText = `
+        background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+        color: white;
+        padding: 10px 15px;
+        border-radius: 8px;
+        margin: 10px 0;
+        text-align: center;
+        font-weight: 600;
+        animation: shake 0.5s ease;
+      `;
+      
+      const form = document.querySelector('form');
+      form.insertBefore(errorDiv, form.firstChild);
+      
+      setTimeout(() => {
+        errorDiv.remove();
+      }, 3000);
+    }
+    
+    // Permitir acceso con Enter
+    document.getElementById("clave").addEventListener("keypress", function(event) {
+      if (event.key === "Enter") {
+        acceder(event);
+      }
+    });
   </script>
+  
+  <style>
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+    
+    .login-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .login-header i {
+      font-size: 3rem;
+      color: #667eea;
+      margin-bottom: 15px;
+    }
+    
+    .input-group {
+      margin-bottom: 20px;
+    }
+    
+    .input-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: #555;
+      font-weight: 600;
+    }
+    
+    .input-group label i {
+      margin-right: 8px;
+      color: #667eea;
+    }
+    
+    .login-footer {
+      margin-top: 30px;
+      text-align: center;
+      color: #666;
+      font-size: 0.9rem;
+    }
+    
+    .login-footer i {
+      margin-right: 5px;
+      color: #667eea;
+    }
+  </style>
 </body>
 </html>

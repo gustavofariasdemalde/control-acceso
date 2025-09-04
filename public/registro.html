@@ -1,59 +1,228 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Registro de Usuarios</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
   <nav>
-    <span class="logo">Control de Acceso</span>
-    <a href="dashboard.html">Panel Principal</a>
-    <a href="accesos.html">Historial</a>
-    <a href="index.html">Salir</a>
+    <span class="logo"><i class="fas fa-shield-alt"></i> Control de Acceso</span>
+    <div class="nav-links">
+      <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Panel Principal</a>
+      <a href="accesos.html"><i class="fas fa-history"></i> Historial</a>
+      <a href="index.html"><i class="fas fa-sign-out-alt"></i> Salir</a>
+    </div>
   </nav>
 
   <main>
-    <h1>Registro de Usuarios</h1>
-    <form onsubmit="registrar(event)">
-      <input type="text" id="uid" placeholder="UID de la tarjeta" required>
-      <input type="text" id="nombre" placeholder="Nombre del usuario" required>
-      <button type="submit">Registrar</button>
-    </form>
+    <h1><i class="fas fa-users"></i> Registro de Usuarios</h1>
 
-    <h2>Usuarios Registrados</h2>
-    <table id="tabla">
-      <tr><th>UID</th><th>Nombre</th></tr>
-    </table>
+    <section class="pending-section">
+      <h2><i class="fas fa-clock"></i> Tarjetas Pendientes</h2>
+      <div class="table-container">
+        <table id="pendientes">
+          <thead>
+            <tr>
+              <th><i class="fas fa-id-card"></i> UID</th>
+              <th><i class="fas fa-user-plus"></i> Asignar Nombre</th>
+              <th><i class="fas fa-cogs"></i> Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Los datos se cargarán dinámicamente -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="registered-section">
+      <h2><i class="fas fa-user-check"></i> Usuarios Registrados</h2>
+      <div class="table-container">
+        <table id="tabla">
+          <thead>
+            <tr>
+              <th><i class="fas fa-id-card"></i> UID</th>
+              <th><i class="fas fa-user"></i> Nombre</th>
+              <th><i class="fas fa-calendar"></i> Fecha de Registro</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Los datos se cargarán dinámicamente -->
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <script>
-    async function registrar(e) {
-      e.preventDefault();
-      const uid = document.getElementById("uid").value;
-      const nombre = document.getElementById("nombre").value;
-      await fetch("/api/usuarios", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid, nombre })
-      });
-      document.getElementById("uid").value = "";
-      document.getElementById("nombre").value = "";
-      cargarUsuarios();
+    async function cargarPendientes() {
+      try {
+        let res = await fetch("/api/pending");
+        let datos = await res.json();
+        let tabla = document.getElementById("pendientes");
+        let tbody = tabla.querySelector("tbody");
+        tbody.innerHTML = "";
+        
+        if (datos.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="3" style="text-align: center; padding: 40px; color: #666;">
+                <i class="fas fa-check-circle" style="font-size: 2rem; color: #00b894; margin-bottom: 10px;"></i><br>
+                No hay tarjetas pendientes de registro
+              </td>
+            </tr>
+          `;
+          return;
+        }
+        
+        datos.forEach(p => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td><code>${p.uid}</code></td>
+            <td>
+              <input type="text" id="nombre-${p.uid}" placeholder="Ingrese el nombre" 
+                     style="width: 200px; margin-right: 10px;">
+            </td>
+            <td>
+              <button onclick="registrar('${p.uid}')" class="btn-registrar">
+                <i class="fas fa-user-plus"></i> Registrar
+              </button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (error) {
+        console.error("Error al cargar pendientes:", error);
+      }
+    }
+
+    async function registrar(uid) {
+      const nombreInput = document.getElementById(`nombre-${uid}`);
+      const nombre = nombreInput.value.trim();
+      
+      if (!nombre) {
+        alert("Por favor ingrese un nombre válido");
+        nombreInput.focus();
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/usuarios", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ uid, nombre })
+        });
+
+        if (response.ok) {
+          nombreInput.value = "";
+          cargarPendientes();
+          cargarUsuarios();
+          
+          // Mostrar notificación de éxito
+          mostrarNotificacion("Usuario registrado exitosamente", "success");
+        } else {
+          throw new Error("Error al registrar usuario");
+        }
+      } catch (error) {
+        console.error("Error:", error);
+        mostrarNotificacion("Error al registrar usuario", "error");
+      }
     }
 
     async function cargarUsuarios() {
-      let res = await fetch("/api/usuarios");
-      let datos = await res.json();
-      let tabla = document.getElementById("tabla");
-      tabla.innerHTML = "<tr><th>UID</th><th>Nombre</th></tr>";
-      datos.forEach(u => {
-        tabla.innerHTML += `<tr><td>${u.uid}</td><td>${u.nombre}</td></tr>`;
-      });
+      try {
+        let res = await fetch("/api/usuarios");
+        let datos = await res.json();
+        let tabla = document.getElementById("tabla");
+        let tbody = tabla.querySelector("tbody");
+        tbody.innerHTML = "";
+        
+        if (datos.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="3" style="text-align: center; padding: 40px; color: #666;">
+                <i class="fas fa-users" style="font-size: 2rem; color: #667eea; margin-bottom: 10px;"></i><br>
+                No hay usuarios registrados
+              </td>
+            </tr>
+          `;
+          return;
+        }
+        
+        datos.forEach(u => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td><code>${u.uid}</code></td>
+            <td><i class="fas fa-user"></i> ${u.nombre}</td>
+            <td>${new Date().toLocaleDateString('es-AR')}</td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (error) {
+        console.error("Error al cargar usuarios:", error);
+      }
     }
-    setInterval(cargarUsuarios, 5000);
+
+    function mostrarNotificacion(mensaje, tipo) {
+      const notificacion = document.createElement("div");
+      notificacion.className = `notificacion ${tipo}`;
+      notificacion.innerHTML = `
+        <i class="fas fa-${tipo === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+        ${mensaje}
+      `;
+      notificacion.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 20px;
+        border-radius: 10px;
+        color: white;
+        font-weight: 600;
+        z-index: 10000;
+        background: ${tipo === 'success' ? 'linear-gradient(45deg, #00b894, #00a085)' : 'linear-gradient(45deg, #ff6b6b, #ee5a24)'};
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        animation: slideIn 0.3s ease;
+      `;
+      
+      document.body.appendChild(notificacion);
+      
+      setTimeout(() => {
+        notificacion.style.animation = "slideOut 0.3s ease";
+        setTimeout(() => notificacion.remove(), 300);
+      }, 3000);
+    }
+
+    setInterval(() => {
+      cargarPendientes();
+      cargarUsuarios();
+    }, 5000);
+
+    cargarPendientes();
     cargarUsuarios();
   </script>
+
+  <style>
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    @keyframes slideOut {
+      from { transform: translateX(0); opacity: 1; }
+      to { transform: translateX(100%); opacity: 0; }
+    }
+    
+    .btn-registrar {
+      background: linear-gradient(45deg, #00b894, #00a085) !important;
+    }
+    
+    .btn-registrar:hover {
+      background: linear-gradient(45deg, #00a085, #008f73) !important;
+    }
+  </style>
 </body>
 </html>
-

@@ -2,35 +2,120 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Historial de Accesos</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
   <nav>
-    <span class="logo">Access Control</span>
-    <a href="dashboard.html">Panel Principal</a>
-    <a href="registro.html">Registro de Usuarios</a>
+    <span class="logo"><i class="fas fa-shield-alt"></i> Control de Acceso</span>
+    <div class="nav-links">
+      <a href="dashboard.html"><i class="fas fa-tachometer-alt"></i> Panel Principal</a>
+      <a href="registro.html"><i class="fas fa-users"></i> Registro de Usuarios</a>
+      <a href="index.html"><i class="fas fa-sign-out-alt"></i> Salir</a>
+    </div>
   </nav>
 
   <main>
-    <h1>Historial de Accesos</h1>
-    <table id="tabla">
-      <tr><th>UID</th><th>Nombre</th><th>Fecha/Hora</th></tr>
-    </table>
+    <h1><i class="fas fa-history"></i> Historial de Accesos</h1>
+    
+    <section class="stats-section">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <i class="fas fa-users"></i>
+          <h3>Total Accesos</h3>
+          <span id="total-accesos">0</span>
+        </div>
+        <div class="stat-card">
+          <i class="fas fa-check-circle"></i>
+          <h3>Autorizados</h3>
+          <span id="autorizados">0</span>
+        </div>
+        <div class="stat-card">
+          <i class="fas fa-times-circle"></i>
+          <h3>Denegados</h3>
+          <span id="denegados">0</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="table-section">
+      <h2><i class="fas fa-table"></i> Registro Detallado</h2>
+      <div class="table-container">
+        <table id="tabla">
+          <thead>
+            <tr>
+              <th><i class="fas fa-calendar"></i> Fecha</th>
+              <th><i class="fas fa-id-card"></i> UID</th>
+              <th><i class="fas fa-user"></i> Nombre</th>
+              <th><i class="fas fa-info-circle"></i> Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Los datos se cargarán dinámicamente -->
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <script>
-    async function cargar() {
-      let res = await fetch("/api/accesos");
-      let datos = await res.json();
-      let tabla = document.getElementById("tabla");
-      tabla.innerHTML = "<tr><th>UID</th><th>Nombre</th><th>Fecha/Hora</th></tr>";
-      datos.forEach(d => {
-        tabla.innerHTML += `<tr><td>${d.uid}</td><td>${d.nombre}</td><td>${d.timestamp}</td></tr>`;
+    function formatearFecha(timestamp) {
+      let d = new Date(timestamp * 1000);
+      return d.toLocaleString("es-AR", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
       });
     }
-    setInterval(cargar, 2000);
-    cargar();
+
+    function actualizarEstadisticas(datos) {
+      const total = datos.length;
+      const autorizados = datos.filter(a => a.nombre !== "DESCONOCIDO").length;
+      const denegados = total - autorizados;
+      
+      document.getElementById("total-accesos").textContent = total;
+      document.getElementById("autorizados").textContent = autorizados;
+      document.getElementById("denegados").textContent = denegados;
+    }
+
+    async function cargarAccesos() {
+      try {
+        let res = await fetch("/api/accesos");
+        let datos = await res.json();
+        
+        actualizarEstadisticas(datos);
+        
+        let tabla = document.getElementById("tabla");
+        let tbody = tabla.querySelector("tbody");
+        tbody.innerHTML = "";
+
+        datos.slice().reverse().forEach(a => {
+          const esAutorizado = a.nombre !== "DESCONOCIDO";
+          const estadoIcon = esAutorizado ? 
+            '<i class="fas fa-check-circle" style="color: #00b894;"></i> Autorizado' : 
+            '<i class="fas fa-times-circle" style="color: #ff6b6b;"></i> Denegado';
+          
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${formatearFecha(a.timestamp)}</td>
+            <td><code>${a.uid}</code></td>
+            <td>${a.nombre}</td>
+            <td>${estadoIcon}</td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (error) {
+        console.error("Error al cargar accesos:", error);
+      }
+    }
+
+    setInterval(cargarAccesos, 3000);
+    cargarAccesos();
   </script>
 </body>
 </html>

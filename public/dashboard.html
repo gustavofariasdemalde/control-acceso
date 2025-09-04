@@ -2,42 +2,55 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Control de Acceso - Panel</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
   <nav>
-    <span class="logo">Control de Acceso</span>
-    <a href="accesos.html">Historial</a>
-    <a href="registro.html">Registro de Usuarios</a>
-    <a href="index.html">Salir</a>
+    <span class="logo"><i class="fas fa-shield-alt"></i> Control de Acceso</span>
+    <div class="nav-links">
+      <a href="accesos.html"><i class="fas fa-history"></i> Historial</a>
+      <a href="registro.html"><i class="fas fa-users"></i> Registro de Usuarios</a>
+      <a href="index.html"><i class="fas fa-sign-out-alt"></i> Salir</a>
+    </div>
   </nav>
 
   <main class="panel">
     <div class="estado-box">
-      <h1 id="mensaje">Esperando tarjeta...</h1>
+      <h1 id="mensaje"><i class="fas fa-clock"></i> Esperando tarjeta...</h1>
       <div id="estado" class="estado"></div>
+      <p class="status-text">El sistema está activo y esperando una tarjeta RFID</p>
     </div>
   </main>
 
   <script>
     async function actualizarEstado() {
-      let res = await fetch("/api/accesos");
-      let datos = await res.json();
-      if (datos.length > 0) {
-        let ultimo = datos[datos.length - 1];
-        const mensaje = document.getElementById("mensaje");
-        const estado = document.getElementById("estado");
+      try {
+        let res = await fetch("/api/accesos");
+        let datos = await res.json();
+        if (datos.length > 0) {
+          let ultimo = datos[datos.length - 1];
+          const mensaje = document.getElementById("mensaje");
+          const estado = document.getElementById("estado");
+          const statusText = document.querySelector(".status-text");
 
-        if (ultimo.nombre !== "DESCONOCIDO") {
-          mensaje.innerText = "Bienvenido " + ultimo.nombre;
-          estado.style.background = "green";
-        } else {
-          mensaje.innerText = "Acceso denegado";
-          estado.style.background = "red";
+          if (ultimo.nombre !== "DESCONOCIDO") {
+            mensaje.innerHTML = '<i class="fas fa-check-circle"></i> Bienvenido ' + ultimo.nombre;
+            estado.className = "estado verde";
+            statusText.textContent = "Acceso autorizado - Usuario registrado";
+          } else {
+            mensaje.innerHTML = '<i class="fas fa-times-circle"></i> Acceso denegado';
+            estado.className = "estado rojo";
+            statusText.textContent = "Acceso denegado - Usuario no registrado";
+          }
         }
+      } catch (error) {
+        console.error("Error al actualizar estado:", error);
       }
     }
+    
     setInterval(actualizarEstado, 2000);
     actualizarEstado();
   </script>
